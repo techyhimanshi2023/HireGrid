@@ -30,3 +30,6 @@ Thumbs.db
 *.swp
 *.bak
 *.log
+.neon
+node_modules/
+.env.local

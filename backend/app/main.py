@@ -1,13 +1,14 @@
 import os
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from app.config import settings
-from app.database import engine, Base
+from app.database import SessionLocal, init_db
 import app.models  # Ensures all models are registered
 from app.routers import auth, users, jobs, applications, candidates, employers, ats
 
-# Create tables in the configured database automatically
-Base.metadata.create_all(bind=engine)
+# Create tables using direct/unpooled DB connection when configured
+init_db()
 
 # Ensure upload directory exists
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
@@ -40,9 +41,21 @@ app.include_router(ats.router, prefix=settings.API_V1_STR)
 
 @app.get("/health", tags=["Health"])
 def health_check():
-    """Health check endpoint to verify backend service status."""
+    """Health check endpoint to verify backend service and database status."""
+    db = SessionLocal()
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database connection failed",
+        ) from exc
+    finally:
+        db.close()
+
     return {
         "status": "healthy",
+        "database": "connected",
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION
     }
