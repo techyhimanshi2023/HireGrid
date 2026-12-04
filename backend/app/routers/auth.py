@@ -41,9 +41,16 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)):
 
     # 4. Create corresponding profile based on role
     if role_str == UserRole.CANDIDATE.value:
+        target_role = (user_in.target_role or "").strip() or None
+        skills_text = (user_in.skills or "").strip() or None
+        location_text = (user_in.location or "").strip() or None
         candidate_profile = CandidateProfile(
             user_id=user.id,
-            full_name=user_in.full_name
+            full_name=user_in.full_name,
+            headline=target_role,
+            skills=skills_text,
+            years_of_experience=user_in.years_of_experience or 0,
+            location=location_text,
         )
         db.add(candidate_profile)
     elif role_str == UserRole.EMPLOYER.value:

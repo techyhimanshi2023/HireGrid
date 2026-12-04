@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 from sqlalchemy.pool import NullPool
 from app.config import settings
@@ -62,8 +62,14 @@ Base = declarative_base()
 
 
 def init_db():
-    """Initialize database tables using the direct/unpooled connection when configured."""
+    """Initialize database tables and apply lightweight additive column migrations."""
     Base.metadata.create_all(bind=migration_engine)
+    inspector = inspect(migration_engine)
+    if "candidate_profiles" in inspector.get_table_names():
+        columns = {col["name"] for col in inspector.get_columns("candidate_profiles")}
+        if "skills" not in columns:
+            with migration_engine.begin() as conn:
+                conn.execute(text("ALTER TABLE candidate_profiles ADD COLUMN skills TEXT"))
 
 
 def get_db():

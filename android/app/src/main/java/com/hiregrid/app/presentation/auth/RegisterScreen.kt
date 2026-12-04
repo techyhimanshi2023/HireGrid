@@ -6,11 +6,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Timeline
+import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -33,12 +37,17 @@ fun RegisterScreen(
     val password by viewModel.password.collectAsState()
     val fullName by viewModel.fullName.collectAsState()
     val companyName by viewModel.companyName.collectAsState()
+    val targetRole by viewModel.targetRole.collectAsState()
+    val skills by viewModel.skills.collectAsState()
+    val experienceYears by viewModel.experienceYears.collectAsState()
+    val location by viewModel.location.collectAsState()
     val selectedRole by viewModel.selectedRole.collectAsState()
 
     val emailError by viewModel.emailError.collectAsState()
     val passwordError by viewModel.passwordError.collectAsState()
     val fullNameError by viewModel.fullNameError.collectAsState()
     val companyNameError by viewModel.companyNameError.collectAsState()
+    val targetRoleError by viewModel.targetRoleError.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -135,6 +144,59 @@ fun RegisterScreen(
                         leadingIcon = Icons.Default.Business,
                         errorMessage = companyNameError
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+
+            AnimatedVisibility(visible = selectedRole == "candidate") {
+                Column {
+                    HireGridTextField(
+                        value = targetRole,
+                        onValueChange = { viewModel.targetRole.value = it },
+                        label = "Target Job Role",
+                        placeholder = "e.g. Android Developer, Data Analyst",
+                        leadingIcon = Icons.Default.Work,
+                        errorMessage = targetRoleError
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    HireGridTextField(
+                        value = skills,
+                        onValueChange = { viewModel.skills.value = it },
+                        label = "Skills (comma-separated)",
+                        placeholder = "e.g. Kotlin, Python, SQL, Compose",
+                        leadingIcon = Icons.Default.Build
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            HireGridTextField(
+                                value = experienceYears,
+                                onValueChange = { input ->
+                                    if (input.all { it.isDigit() } && input.length <= 2) {
+                                        viewModel.experienceYears.value = input
+                                    }
+                                },
+                                label = "Experience (Yrs)",
+                                placeholder = "0",
+                                leadingIcon = Icons.Default.Timeline,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                            )
+                        }
+                        Box(modifier = Modifier.weight(1.3f)) {
+                            HireGridTextField(
+                                value = location,
+                                onValueChange = { viewModel.location.value = it },
+                                label = "Location",
+                                placeholder = "Remote / City",
+                                leadingIcon = Icons.Default.LocationOn
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }

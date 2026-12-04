@@ -18,6 +18,9 @@ interface ApiService {
     @GET("users/me")
     suspend fun getCurrentUser(): Response<UserDto>
 
+    @PUT("users/me")
+    suspend fun updateProfile(@Body request: CandidateProfileUpdateRequest): Response<UserDto>
+
     @DELETE("users/me")
     suspend fun deleteAccount(): Response<Map<String, String>>
 

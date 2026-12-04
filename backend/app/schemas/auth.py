@@ -7,6 +7,10 @@ class UserRegister(BaseModel):
     role: str = Field(..., description="Role must be 'candidate' or 'employer'")
     full_name: str = Field(..., min_length=2, description="Full name of user")
     company_name: Optional[str] = Field(None, description="Company name if registering as employer")
+    target_role: Optional[str] = Field(None, description="Job role the candidate is searching for")
+    skills: Optional[str] = Field(None, description="Comma-separated skill names")
+    years_of_experience: Optional[int] = Field(0, ge=0, le=60, description="Years of experience")
+    location: Optional[str] = Field(None, description="Preferred location")
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -25,6 +29,7 @@ class CandidateProfileOut(BaseModel):
     full_name: str
     phone: Optional[str] = None
     headline: Optional[str] = None
+    skills: Optional[str] = None
     summary: Optional[str] = None
     location: Optional[str] = None
     years_of_experience: int = 0
@@ -33,6 +38,17 @@ class CandidateProfileOut(BaseModel):
     github_url: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class CandidateProfileUpdate(BaseModel):
+    full_name: Optional[str] = Field(None, min_length=2)
+    headline: Optional[str] = None
+    skills: Optional[str] = None
+    years_of_experience: Optional[int] = Field(None, ge=0, le=60)
+    location: Optional[str] = None
+    phone: Optional[str] = None
+    education_level: Optional[str] = None
+    summary: Optional[str] = None
 
 class EmployerProfileOut(BaseModel):
     id: str

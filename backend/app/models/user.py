@@ -49,6 +49,7 @@ class CandidateProfile(Base):
     full_name = Column(String(255), nullable=False)
     phone = Column(String(50), nullable=True)
     headline = Column(String(255), nullable=True)
+    skills = Column(Text, nullable=True)
     summary = Column(Text, nullable=True)
     location = Column(String(255), nullable=True)
     years_of_experience = Column(Integer, default=0, nullable=False)

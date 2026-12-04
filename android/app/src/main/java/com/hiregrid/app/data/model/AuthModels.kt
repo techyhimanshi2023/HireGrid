@@ -7,7 +7,11 @@ data class RegisterRequest(
     @SerializedName("password") val password: String,
     @SerializedName("role") val role: String,
     @SerializedName("full_name") val fullName: String,
-    @SerializedName("company_name") val companyName: String? = null
+    @SerializedName("company_name") val companyName: String? = null,
+    @SerializedName("target_role") val targetRole: String? = null,
+    @SerializedName("skills") val skills: String? = null,
+    @SerializedName("years_of_experience") val yearsOfExperience: Int = 0,
+    @SerializedName("location") val location: String? = null
 )
 
 data class LoginRequest(
@@ -29,12 +33,22 @@ data class CandidateProfileDto(
     @SerializedName("full_name") val fullName: String,
     @SerializedName("phone") val phone: String? = null,
     @SerializedName("headline") val headline: String? = null,
+    @SerializedName("skills") val skills: String? = null,
     @SerializedName("summary") val summary: String? = null,
     @SerializedName("location") val location: String? = null,
     @SerializedName("years_of_experience") val yearsOfExperience: Int = 0,
     @SerializedName("education_level") val educationLevel: String? = null,
     @SerializedName("linkedin_url") val linkedinUrl: String? = null,
     @SerializedName("github_url") val githubUrl: String? = null
+)
+
+data class CandidateProfileUpdateRequest(
+    @SerializedName("full_name") val fullName: String? = null,
+    @SerializedName("headline") val headline: String? = null,
+    @SerializedName("skills") val skills: String? = null,
+    @SerializedName("years_of_experience") val yearsOfExperience: Int? = null,
+    @SerializedName("location") val location: String? = null,
+    @SerializedName("education_level") val educationLevel: String? = null
 )
 
 data class EmployerProfileDto(

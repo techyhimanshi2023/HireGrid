@@ -27,6 +27,10 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     var password = MutableStateFlow("")
     var fullName = MutableStateFlow("")
     var companyName = MutableStateFlow("")
+    var targetRole = MutableStateFlow("")
+    var skills = MutableStateFlow("")
+    var experienceYears = MutableStateFlow("")
+    var location = MutableStateFlow("")
     var selectedRole = MutableStateFlow("candidate") // "candidate" or "employer"
 
     // Validation Errors
@@ -34,12 +38,19 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     var passwordError = MutableStateFlow<String?>(null)
     var fullNameError = MutableStateFlow<String?>(null)
     var companyNameError = MutableStateFlow<String?>(null)
+    var targetRoleError = MutableStateFlow<String?>(null)
 
     fun onRoleSelected(role: String) {
         selectedRole.value = role
         if (role == "candidate") {
             companyName.value = ""
             companyNameError.value = null
+        } else {
+            targetRole.value = ""
+            skills.value = ""
+            experienceYears.value = ""
+            location.value = ""
+            targetRoleError.value = null
         }
     }
 
@@ -101,6 +112,13 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
             companyNameError.value = null
         }
 
+        if (roleVal == "candidate" && targetRole.value.trim().length < 2) {
+            targetRoleError.value = "Enter the job role you are searching for"
+            isValid = false
+        } else {
+            targetRoleError.value = null
+        }
+
         return isValid
     }
 
@@ -121,13 +139,19 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     fun register() {
         if (!validateRegisterForm()) return
 
+        val expInt = experienceYears.value.trim().toIntOrNull()?.coerceIn(0, 60) ?: 0
+
         viewModelScope.launch {
             authRepository.register(
                 email = email.value,
                 password = password.value,
                 role = selectedRole.value,
                 fullName = fullName.value,
-                companyName = if (selectedRole.value == "employer") companyName.value else null
+                companyName = if (selectedRole.value == "employer") companyName.value else null,
+                targetRole = if (selectedRole.value == "candidate") targetRole.value else null,
+                skills = if (selectedRole.value == "candidate") skills.value else null,
+                yearsOfExperience = if (selectedRole.value == "candidate") expInt else 0,
+                location = if (selectedRole.value == "candidate") location.value else null
             ).collect { result ->
                 when (result) {
                     is NetworkResult.Loading -> _uiState.value = AuthUiState.Loading

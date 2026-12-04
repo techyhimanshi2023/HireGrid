@@ -11,9 +11,9 @@ if current_dir not in sys.path:
 
 from app.database import Base
 from app.models.user import User, UserRole, CandidateProfile, EmployerProfile, Company
-from app.schemas.auth import UserRegister, UserLogin, UserOut
+from app.schemas.auth import UserRegister, UserLogin, UserOut, CandidateProfileUpdate
 from app.routers.auth import register, login
-from app.routers.users import get_current_user_profile, delete_my_account
+from app.routers.users import get_current_user_profile, update_my_profile, delete_my_account
 from app.core.security import get_password_hash, verify_password, create_access_token, decode_token
 from fastapi import HTTPException
 
@@ -171,3 +171,43 @@ def test_account_deletion_compliance(db):
     # Verify user and candidate profile are completely removed
     deleted_user = db.query(User).filter(User.email == "to.delete@example.com").first()
     assert deleted_user is None
+
+
+def test_candidate_profile_defaults_and_update(db):
+    user_in = UserRegister(
+        email="designer.alex@example.com",
+        password="Password123!",
+        role="candidate",
+        full_name="Alex Rivera",
+        target_role="UI/UX Designer",
+        skills="Figma, Prototyping, User Research",
+        years_of_experience=3,
+        location="Remote"
+    )
+    register(user_in, db)
+    user = db.query(User).filter(User.email == "designer.alex@example.com").first()
+    profile = get_current_user_profile(current_user=user, db=db)
+
+    assert profile.candidate_profile.headline == "UI/UX Designer"
+    assert profile.candidate_profile.skills == "Figma, Prototyping, User Research"
+    assert profile.candidate_profile.years_of_experience == 3
+    assert profile.candidate_profile.location == "Remote"
+
+    updated = update_my_profile(
+        profile_in=CandidateProfileUpdate(
+            full_name="Alex M. Rivera",
+            headline="Senior Product Designer",
+            skills="Figma, Design Systems, Framer",
+            years_of_experience=4,
+            location="Bengaluru",
+            education_level="B.Des"
+        ),
+        current_user=user,
+        db=db
+    )
+    assert updated.candidate_profile.full_name == "Alex M. Rivera"
+    assert updated.candidate_profile.headline == "Senior Product Designer"
+    assert updated.candidate_profile.skills == "Figma, Design Systems, Framer"
+    assert updated.candidate_profile.years_of_experience == 4
+    assert updated.candidate_profile.location == "Bengaluru"
+    assert updated.candidate_profile.education_level == "B.Des"

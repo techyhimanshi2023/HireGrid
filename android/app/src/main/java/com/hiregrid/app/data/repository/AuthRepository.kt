@@ -22,7 +22,11 @@ class AuthRepository(
         password: String,
         role: String,
         fullName: String,
-        companyName: String? = null
+        companyName: String? = null,
+        targetRole: String? = null,
+        skills: String? = null,
+        yearsOfExperience: Int = 0,
+        location: String? = null
     ): Flow<NetworkResult<AuthResponse>> = flow {
         emit(NetworkResult.Loading)
         try {
@@ -32,7 +36,11 @@ class AuthRepository(
                     password = password,
                     role = role,
                     fullName = fullName.trim(),
-                    companyName = companyName?.trim()
+                    companyName = companyName?.trim(),
+                    targetRole = targetRole?.trim()?.takeIf { it.isNotEmpty() },
+                    skills = skills?.trim()?.takeIf { it.isNotEmpty() },
+                    yearsOfExperience = yearsOfExperience,
+                    location = location?.trim()?.takeIf { it.isNotEmpty() }
                 )
             )
             if (response.isSuccessful && response.body() != null) {
@@ -93,6 +101,23 @@ class AuthRepository(
             }
         } catch (e: Exception) {
             emit(NetworkResult.Error(e.localizedMessage ?: "Failed to fetch user profile."))
+        }
+    }.flowOn(Dispatchers.IO)
+
+    fun updateCandidateProfile(request: CandidateProfileUpdateRequest): Flow<NetworkResult<UserDto>> = flow {
+        emit(NetworkResult.Loading)
+        try {
+            val response = apiService.updateProfile(request)
+            if (response.isSuccessful && response.body() != null) {
+                emit(NetworkResult.Success(response.body()!!))
+            } else {
+                val errorMsg = parseErrorBody(response.errorBody()?.string())
+                emit(NetworkResult.Error(errorMsg, response.code()))
+            }
+        } catch (e: IOException) {
+            emit(NetworkResult.Error("Network error. Please check your connection to the server."))
+        } catch (e: Exception) {
+            emit(NetworkResult.Error(e.localizedMessage ?: "Failed to update profile."))
         }
     }.flowOn(Dispatchers.IO)
 

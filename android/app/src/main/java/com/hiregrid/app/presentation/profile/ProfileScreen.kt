@@ -3,6 +3,7 @@ package com.hiregrid.app.presentation.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -12,11 +13,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.hiregrid.app.core.common.NetworkResult
 import com.hiregrid.app.core.ui.components.HireGridButton
 import com.hiregrid.app.core.ui.components.StatusBadge
 import com.hiregrid.app.core.ui.theme.Shapes
+import com.hiregrid.app.data.model.CandidateProfileUpdateRequest
 import com.hiregrid.app.data.model.UserDto
 import com.hiregrid.app.data.repository.AuthRepository
 import kotlinx.coroutines.launch
@@ -31,6 +34,16 @@ fun ProfileScreen(
     var userState by remember { mutableStateOf<NetworkResult<UserDto>>(NetworkResult.Loading) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
+    var showEditDialog by remember { mutableStateOf(false) }
+    var isSavingProfile by remember { mutableStateOf(false) }
+    var editError by remember { mutableStateOf<String?>(null) }
+
+    var editFullName by remember { mutableStateOf("") }
+    var editTargetRole by remember { mutableStateOf("") }
+    var editSkills by remember { mutableStateOf("") }
+    var editExperience by remember { mutableStateOf("0") }
+    var editLocation by remember { mutableStateOf("") }
+    var editEducation by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         authRepository.getCurrentUser().collect { result ->
@@ -151,16 +164,49 @@ fun ProfileScreen(
                                 ProfileDetailRow("Designation", emp?.designation ?: "Recruiter")
                             } else {
                                 val cand = user.candidateProfile
-                                ProfileDetailRow("Headline", cand?.headline ?: "Software Professional")
+                                ProfileDetailRow(
+                                    "Target Role",
+                                    cand?.headline?.takeIf { it.isNotBlank() } ?: "Not set"
+                                )
                                 Divider(modifier = Modifier.padding(vertical = 8.dp))
-                                ProfileDetailRow("Location", cand?.location ?: "Remote")
+                                ProfileDetailRow(
+                                    "Skills",
+                                    cand?.skills?.takeIf { it.isNotBlank() } ?: "No skills added"
+                                )
+                                Divider(modifier = Modifier.padding(vertical = 8.dp))
+                                ProfileDetailRow(
+                                    "Location",
+                                    cand?.location?.takeIf { it.isNotBlank() } ?: "Remote"
+                                )
                                 Divider(modifier = Modifier.padding(vertical = 8.dp))
                                 ProfileDetailRow("Experience", "${cand?.yearsOfExperience ?: 0} Years")
+                                if (!cand?.educationLevel.isNullOrBlank()) {
+                                    Divider(modifier = Modifier.padding(vertical = 8.dp))
+                                    ProfileDetailRow("Education", cand?.educationLevel ?: "")
+                                }
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    if (!isEmployer) {
+                        Spacer(modifier = Modifier.height(20.dp))
+                        HireGridButton(
+                            text = "Edit Profile & Skills",
+                            onClick = {
+                                val cand = user.candidateProfile
+                                editFullName = cand?.fullName ?: ""
+                                editTargetRole = cand?.headline ?: ""
+                                editSkills = cand?.skills ?: ""
+                                editExperience = (cand?.yearsOfExperience ?: 0).toString()
+                                editLocation = cand?.location ?: ""
+                                editEducation = cand?.educationLevel ?: ""
+                                editError = null
+                                showEditDialog = true
+                            }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // Sign Out Button
                     OutlinedButton(
@@ -194,6 +240,127 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    // Edit Candidate Profile Dialog
+    if (showEditDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!isSavingProfile) showEditDialog = false },
+            title = { Text("Edit Candidate Profile", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = editFullName,
+                        onValueChange = { editFullName = it },
+                        label = { Text("Full Name") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editTargetRole,
+                        onValueChange = { editTargetRole = it },
+                        label = { Text("Target Job Role") },
+                        placeholder = { Text("e.g. Android Developer") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editSkills,
+                        onValueChange = { editSkills = it },
+                        label = { Text("Skills (comma-separated)") },
+                        placeholder = { Text("Kotlin, Python, SQL") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editExperience,
+                        onValueChange = { input ->
+                            if (input.all { it.isDigit() } && input.length <= 2) {
+                                editExperience = input
+                            }
+                        },
+                        label = { Text("Experience (Years)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editLocation,
+                        onValueChange = { editLocation = it },
+                        label = { Text("Preferred Location") },
+                        placeholder = { Text("Remote / City") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editEducation,
+                        onValueChange = { editEducation = it },
+                        label = { Text("Education (Optional)") },
+                        placeholder = { Text("B.Tech / MCA / B.Sc") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (editError != null) {
+                        Text(
+                            text = editError!!,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !isSavingProfile,
+                    onClick = {
+                        if (editFullName.trim().length < 2) {
+                            editError = "Full name must be at least 2 characters"
+                            return@Button
+                        }
+                        isSavingProfile = true
+                        editError = null
+                        val exp = editExperience.trim().toIntOrNull()?.coerceIn(0, 60) ?: 0
+                        scope.launch {
+                            val req = CandidateProfileUpdateRequest(
+                                fullName = editFullName.trim(),
+                                headline = editTargetRole.trim(),
+                                skills = editSkills.trim(),
+                                yearsOfExperience = exp,
+                                location = editLocation.trim(),
+                                educationLevel = editEducation.trim()
+                            )
+                            authRepository.updateCandidateProfile(req).collect { res ->
+                                when (res) {
+                                    is NetworkResult.Success -> {
+                                        userState = res
+                                        isSavingProfile = false
+                                        showEditDialog = false
+                                    }
+                                    is NetworkResult.Error -> {
+                                        editError = res.message
+                                        isSavingProfile = false
+                                    }
+                                    is NetworkResult.Loading -> Unit
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    if (isSavingProfile) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text("Save")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showEditDialog = false }, enabled = !isSavingProfile) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     // Confirmation Dialog for Google Play Account Deletion
